@@ -1,24 +1,38 @@
 const prisma = require("../config/db");
+const jwt = require("jsonwebtoken");
 
 const insertUser = async (req, res) => {
   try {
-    const { externalId, username, createdAt } = req.body;
-     
+    const { externalId, username } = req.body;
+
     const user = await prisma.user.create({
       data: {
         externalId,
         username,
-        createdAt,
       },
     });
 
-    return res.status(201).json({ message: user });
+    const payload = {
+      id: user.id,
+      name: user.username,
+      exID: user.externalId,
+    };
+
+    const token = jwt.sign(payload, process.env.APP_SECRET, {
+      expiresIn: "7d",
+    });
+
+    return res
+      .status(200)
+      .json({ message: "Usuario Verificado!", data: user, token: token });
   } catch (error) {
     if (error.code === "P2002") {
-      return res.status(400).json({ message: "Usuario ja registado." });
+      return res.status(409).json({ message: "Falha ao verificar usuario." });
     }
     console.error(error);
-    return res.status(500).json({ message: "Erro Interno ao criar usuario!" });
+    return res
+      .status(500)
+      .json({ message: "Falha na conexao. Tente mais tarde!" });
   }
 };
 
